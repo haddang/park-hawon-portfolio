@@ -1,2 +1,6 @@
 .DS_Store
 *.sb-*
+
+# Original high-res sources (too large for GitHub; web versions are committed)
+work/gill sans/*.png
+work/gill sans/길산*.mp4

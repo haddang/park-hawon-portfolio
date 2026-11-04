@@ -700,6 +700,26 @@ document.addEventListener('DOMContentLoaded', () => {
                     { type: 'image', src: 'work/prep/prep_page_38.jpg' }
                 ]
             },
+            'gill-sans': {
+                title: 'Gill Sans',
+                indicator: 'MOTION',
+                client: 'Typeface Video Team Project (4 members)',
+                role: 'Motion Graphics / Video Production',
+                year: '2026',
+                period: '2026.09 - 2026.10',
+                tools: ['Ae', 'Pr', 'Ps'],
+                heading: 'An imagined interview with Eric Gill, the maker of Gill Sans.',
+                overview: '1928년에 처음 등장한 서체 Gill Sans를 소개하는 영상으로, 4인 팀 프로젝트로 제작했습니다. 서체를 디자인한 에릭 길(Eric Gill)을 직접 인터뷰하는 형식으로 구성하여, Futura · Erbar · Kabel 등 1920년대 유럽의 기하학적 산세리프 흐름 속에서 Gill Sans가 탄생한 배경과 특징, 그리고 표절 논란까지 신문 콜라주 스타일의 모션 그래픽으로 풀어냈습니다.',
+                media: [
+                    { type: 'video', src: 'work/gill sans/gill_sans_video.mp4' },
+                    { type: 'image', src: 'work/gill sans/thumbnail.jpg' },
+                    { type: 'image', src: 'work/gill sans/screenshot_01.jpg' },
+                    { type: 'image', src: 'work/gill sans/screenshot_02.jpg' },
+                    { type: 'image', src: 'work/gill sans/screenshot_03.jpg' },
+                    { type: 'image', src: 'work/gill sans/screenshot_04.jpg' },
+                    { type: 'image', src: 'work/gill sans/screenshot_05.jpg' }
+                ]
+            },
             'binjari': {
                 title: 'BINJARI PROJECT',
                 indicator: 'UI/UX',
