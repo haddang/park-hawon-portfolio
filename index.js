@@ -577,7 +577,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 client: 'EMG Esports Magazine / Personal Project',
                 role: 'Editorial Design / Art Direction',
                 year: '2026',
-                period: '2026.04 - 2025.06',
+                period: '2026.04 - 2026.06',
                 tools: ['Id', 'Ai', 'Ps'],
                 heading: 'Documenting the eternal journey to the sixth star through typography and layout.',
                 overview: '『Sixth Stars: The Legacy of T1』은 리그 오브 레전드 e스포츠 역사상 유일무이한 6회 월드 챔피언십 우승과 3연속 쓰리핏(Three-peat)이라는 대기록을 달성한 T1의 위대한 여정을 기록한 편집 아카이브 매거진입니다. 과거의 영광과 암흑기의 시련, 2022년 부활의 서막부터 2025년 결승전까지의 드라마틱한 서사를 강렬한 타이포그래피와 그리드 시스템, 티켓 및 굿즈 목업을 결합한 총 24페이지 분량의 편집 출판물로 기획·디자인했습니다.',
@@ -707,7 +707,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 role: 'Motion Graphics / Video Production',
                 year: '2026',
                 period: '2026.09 - 2026.10',
-                tools: ['Ae', 'Pr', 'Ps'],
+                tools: ['Ae', 'Ai', 'Ps'],
                 heading: 'An imagined interview with Eric Gill, the maker of Gill Sans.',
                 overview: '1928년에 처음 등장한 서체 Gill Sans를 소개하는 영상으로, 4인 팀 프로젝트로 제작했습니다. 서체를 디자인한 에릭 길(Eric Gill)을 직접 인터뷰하는 형식으로 구성하여, Futura · Erbar · Kabel 등 1920년대 유럽의 기하학적 산세리프 흐름 속에서 Gill Sans가 탄생한 배경과 특징, 그리고 표절 논란까지 신문 콜라주 스타일의 모션 그래픽으로 풀어냈습니다.',
                 media: [
