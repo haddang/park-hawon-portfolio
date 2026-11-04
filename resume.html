@@ -116,6 +116,28 @@
             }
         }
 
+        @media (max-width: 480px) {
+            body {
+                padding: 2rem 1.25rem;
+            }
+
+            .resume-title {
+                white-space: normal;
+                word-break: keep-all;
+            }
+
+            .resume-info-item-personal,
+            .resume-info-item-contact,
+            .resume-item {
+                grid-template-columns: 76px 1fr;
+            }
+
+            .resume-info-val-muted,
+            .resume-info-val-bold {
+                word-break: break-all;
+            }
+        }
+
         /* Left Column Styling */
         .resume-profile-col {
             display: flex;
