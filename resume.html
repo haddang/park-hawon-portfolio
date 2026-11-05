@@ -4,6 +4,36 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache">
+    <!-- Stale-cache guard: GitHub Pages sends max-age=600, so browsers can keep showing an old deploy.
+         Compare this document's Last-Modified with the server's; if a newer deploy exists, reload once from a fresh URL. -->
+    <script>
+        (function () {
+            var url = new URL(location.href);
+            if (url.searchParams.has('_r')) {
+                url.searchParams.delete('_r');
+                history.replaceState(null, '', url.pathname + url.search + url.hash);
+            }
+            var current = Date.parse(document.lastModified);
+            function check() {
+                if (!window.fetch || isNaN(current)) return;
+                fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }).then(function (res) {
+                    var latest = Date.parse(res.headers.get('last-modified') || '');
+                    if (isNaN(latest) || latest - current < 2000) return;
+                    try {
+                        if (sessionStorage.getItem('reloadedFor') === String(latest)) return;
+                        sessionStorage.setItem('reloadedFor', String(latest));
+                    } catch (e) { }
+                    var fresh = new URL(location.href);
+                    fresh.searchParams.set('_r', latest);
+                    location.replace(fresh.toString());
+                }).catch(function () { });
+            }
+            check();
+            window.addEventListener('pageshow', function (e) { if (e.persisted) check(); });
+            document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+        })();
+    </script>
     <title>Park Hawon — Resume</title>
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
