@@ -1233,7 +1233,10 @@ document.addEventListener('DOMContentLoaded', () => {
             const setLabel = (label) => {
                 if (label === currentLabel) return;
                 currentLabel = label;
-                if (label) cursorLabel.textContent = label;
+                if (label) {
+                    cursorLabel.textContent = label;
+                    cursor.setAttribute('data-label', label);
+                }
                 gsap.to(cursor, { scale: label ? 1 : 0, duration: label ? 0.35 : 0.25, ease: label ? 'back.out(1.7)' : 'power2.in', overwrite: 'auto' });
             };
             window.__cursorReset = () => setLabel('');

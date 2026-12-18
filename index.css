@@ -1827,6 +1827,18 @@ body.project-open {
     letter-spacing: 1.5px;
 }
 
+/* Over the cover letters the disc stays small so the letter remains visible */
+.cursor[data-label="DRAG"] {
+    width: 48px;
+    height: 48px;
+    box-shadow: 0 6px 16px rgba(209, 26, 91, 0.25);
+}
+
+.cursor[data-label="DRAG"] .cursor-label {
+    font-size: 0.56rem;
+    letter-spacing: 1px;
+}
+
 html.has-cursor [data-cursor],
 html.has-cursor [data-cursor] * {
     cursor: none !important;
