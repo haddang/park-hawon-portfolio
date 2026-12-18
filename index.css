@@ -1791,3 +1791,289 @@ body.project-open {
         scroll-behavior: auto !important;
     }
 }
+
+/* ==========================================================================
+   11. Interaction layer
+   ========================================================================== */
+
+/* Cover proximity field / device tilt (separate from GSAP transforms) */
+.grid-layout .letter-item {
+    translate: var(--fx, 0px) var(--fy, 0px);
+    rotate: var(--fr, 0deg);
+}
+
+/* Custom cursor disc (desktop only, added by JS) */
+.cursor {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    background: var(--color-pink);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 3000;
+    box-shadow: 0 10px 30px rgba(209, 26, 91, 0.3);
+}
+
+.cursor-label {
+    font-family: var(--font-sans);
+    font-weight: 900;
+    font-size: 0.72rem;
+    letter-spacing: 1.5px;
+}
+
+html.has-cursor [data-cursor],
+html.has-cursor [data-cursor] * {
+    cursor: none !important;
+}
+
+/* The cursor disc replaces the dark "VIEW CASE" veil so previews stay visible */
+html.has-cursor .feed-card-overlay {
+    display: none;
+}
+
+html.has-cursor .feed-card:focus-visible .feed-card-overlay {
+    display: flex;
+}
+
+html.has-cursor .feed-card:hover .feed-card-img {
+    filter: none;
+}
+
+/* Magnetic buttons are moved by GSAP: keep colour transitions, drop transform ones */
+html.has-cursor .filter-btn,
+html.has-cursor .close-project-btn {
+    transition-property: background-color, color, border-color, box-shadow, opacity;
+}
+
+/* FLIP filter: disable the hover transition while GSAP drives transforms */
+.feed-card.is-animating {
+    transition: none;
+}
+
+/* Card hover previews */
+.card-frames,
+.card-video {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.card-frames img,
+.card-video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+}
+
+.card-frames img.is-on,
+.card-video.is-on {
+    opacity: 1;
+}
+
+.card-frame-ticks {
+    position: absolute;
+    left: 50%;
+    bottom: 12px;
+    width: min(46%, 180px);
+    transform: translateX(-50%);
+    padding: 6px 8px;
+    border-radius: 20px;
+    background: rgba(17, 17, 17, 0.55);
+    backdrop-filter: blur(4px);
+    display: flex;
+    gap: 4px;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    pointer-events: none;
+}
+
+.card-frame-ticks span {
+    flex: 1;
+    height: 3px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.35);
+    transition: background-color 0.2s ease;
+}
+
+.card-frame-ticks span.is-on {
+    background: #fff;
+}
+
+.feed-card.is-scrubbing .card-frame-ticks {
+    opacity: 1;
+}
+
+/* Shared-element transition clone */
+.morph-clone {
+    position: fixed;
+    z-index: 1008;
+    object-fit: cover;
+    pointer-events: none;
+    margin: 0;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
+}
+
+/* Project overlay: reading progress + page counter */
+.proj-progress {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    background: rgba(17, 17, 17, 0.06);
+    pointer-events: none;
+}
+
+.proj-progress-fill {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--color-pink);
+    transform: scaleX(0);
+    transform-origin: left center;
+}
+
+.proj-counter {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: var(--font-sans);
+    font-weight: 800;
+    font-size: 0.8rem;
+    letter-spacing: 1px;
+    color: var(--color-black);
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+}
+
+/* NEXT PROJECT footer */
+.next-project {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 5rem 0 7rem;
+    border-top: 1px solid rgba(17, 17, 17, 0.12);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 1.6rem;
+}
+
+.next-label {
+    font-family: var(--font-sans);
+    font-weight: 800;
+    font-size: 0.78rem;
+    letter-spacing: 2px;
+    color: var(--color-pink);
+}
+
+.next-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+}
+
+.next-title {
+    font-family: var(--font-sans);
+    font-weight: 900;
+    font-size: clamp(2.2rem, 5.5vw, 4.4rem);
+    line-height: 1.02;
+    letter-spacing: -2px;
+    text-transform: uppercase;
+    color: var(--color-black);
+    margin: 0;
+    transition: color 0.3s ease;
+}
+
+.next-thumb {
+    flex: 0 0 auto;
+    width: min(280px, 32%);
+    aspect-ratio: 16 / 11;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #000;
+}
+
+.next-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.7s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.next-project:hover .next-title {
+    color: var(--color-pink);
+}
+
+.next-project:hover .next-thumb img {
+    transform: scale(1.06);
+}
+
+.next-pull {
+    height: 3px;
+    background: rgba(17, 17, 17, 0.1);
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.next-pull-bar {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--color-pink);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.15s linear;
+}
+
+.next-hint {
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    color: #777;
+}
+
+.next-hint-tap {
+    display: none;
+}
+
+@media (hover: none) {
+    .next-hint-wheel,
+    .next-pull {
+        display: none;
+    }
+
+    .next-hint-tap {
+        display: inline;
+    }
+}
+
+@media (max-width: 768px) {
+    .next-project {
+        padding: 3.5rem 0 5rem;
+    }
+
+    .next-row {
+        flex-direction: column-reverse;
+        align-items: flex-start;
+        gap: 1.2rem;
+    }
+
+    .next-thumb {
+        width: 100%;
+    }
+
+    .proj-counter {
+        display: none;
+    }
+}

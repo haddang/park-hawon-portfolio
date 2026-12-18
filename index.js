@@ -9,6 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (reduceMotion && typeof gsap !== 'undefined') {
         gsap.globalTimeline.timeScale(1000);
     }
+    let coverFieldEnabled = true; // cover letters react to cursor / device tilt (paused during view transitions)
 
     try {
         // ==========================================================================
@@ -401,7 +402,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const workspaceView = document.getElementById('workspaceView');
 
         if (viewToggle && coverView && workspaceView) {
-            viewToggle.addEventListener('click', () => {
+            const switchView = () => {
                 const isCoverActive = coverView.classList.contains('active');
                 const activeLabel = viewToggle.querySelector('.btn-label-active');
                 const inactiveLabel = viewToggle.querySelector('.btn-label-inactive');
@@ -436,6 +437,55 @@ document.addEventListener('DOMContentLoaded', () => {
                         activeLabel.textContent = 'COVER';
                         inactiveLabel.textContent = 'WORKSPACE';
                     }
+                }
+            };
+
+            // Cover letters scatter away before the workspace appears, and fall back into place on return
+            const coverPieces = () => gsap.utils.toArray('.grid-layout .letter-item, .grid-layout .text-item, .grid-layout .bubble-item');
+            let viewSwitching = false;
+            let coverScattered = false;
+
+            viewToggle.addEventListener('click', () => {
+                if (viewSwitching) return;
+                const goingToWorkspace = coverView.classList.contains('active');
+                const canAnimate = typeof gsap !== 'undefined' && !reduceMotion;
+
+                if (goingToWorkspace && canAnimate) {
+                    viewSwitching = true;
+                    coverFieldEnabled = false;
+                    const pieces = coverPieces();
+                    gsap.killTweensOf(pieces);
+                    gsap.to(pieces, {
+                        x: () => gsap.utils.random(-160, 160),
+                        y: () => gsap.utils.random(120, 340),
+                        rotation: () => gsap.utils.random(-70, 70),
+                        opacity: 0,
+                        duration: 0.55,
+                        ease: 'power3.in',
+                        stagger: { each: 0.025, from: 'random' },
+                        onComplete: () => {
+                            coverScattered = true;
+                            viewSwitching = false;
+                            switchView();
+                        }
+                    });
+                    return;
+                }
+
+                switchView();
+
+                if (!goingToWorkspace && canAnimate && coverScattered) {
+                    coverScattered = false;
+                    const pieces = coverPieces();
+                    gsap.to(pieces, {
+                        x: 0, y: 0, rotation: 0, opacity: 1,
+                        duration: 0.9,
+                        ease: 'elastic.out(1, 0.75)',
+                        stagger: { each: 0.03, from: 'random' },
+                        delay: 0.15,
+                        clearProps: 'transform,opacity',
+                        onComplete: () => { coverFieldEnabled = true; }
+                    });
                 }
             });
         }
@@ -570,7 +620,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const feedGrid = document.querySelector('.feed-grid');
         if (feedGrid) {
             feedGrid.innerHTML = sortedProjects.map(p => `
-                <div class="feed-card" data-project="${escapeHtml(p.id)}" data-category="${escapeHtml((p.category || []).join(' '))}" tabindex="0" role="button" aria-label="${escapeHtml((p.cardTitle || p.title) + ' — ' + (p.cardSubtitle || p.indicator || ''))}">
+                <div class="feed-card" data-project="${escapeHtml(p.id)}" data-category="${escapeHtml((p.category || []).join(' '))}" data-cursor="VIEW" tabindex="0" role="button" aria-label="${escapeHtml((p.cardTitle || p.title) + ' — ' + (p.cardSubtitle || p.indicator || ''))}">
                     <div class="feed-card-image-wrap">
                         <img src="${escapeHtml(p.thumbSmall || p.thumb)}" decoding="async" alt="${escapeHtml(p.thumbAlt || p.cardTitle || p.title)}" class="feed-card-img" loading="lazy">
                         <div class="feed-card-overlay">
@@ -608,7 +658,7 @@ document.addEventListener('DOMContentLoaded', () => {
         feedCards.forEach(card => {
             const open = () => {
                 lastFocusedCard = card;
-                openProject(card.getAttribute('data-project'));
+                openProject(card.getAttribute('data-project'), { sourceCard: card });
             };
             card.addEventListener('click', open);
             card.addEventListener('keydown', (e) => {
@@ -619,91 +669,65 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
 
-        // Add filter bar triggers with organic staggered animations
+        // Filter: cards that stay slide to their new spot (FLIP), leaving cards shrink away, new ones rise in
+        let filterBusy = false;
         filterBtns.forEach(btn => {
             btn.addEventListener('click', () => {
-                if (btn.classList.contains('active')) return;
+                if (btn.classList.contains('active') || filterBusy) return;
 
-                // Adjust active classes
                 filterBtns.forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
 
                 const filterVal = btn.getAttribute('data-filter');
-                const toHide = [];
-                const toShow = [];
+                const matches = (card) => filterVal === 'all' || card.getAttribute('data-category').split(' ').includes(filterVal);
+                const cards = Array.from(feedCards);
+                const isShown = (card) => card.style.display !== 'none';
+                const applyLayout = () => cards.forEach(card => { card.style.display = matches(card) ? '' : 'none'; });
 
-                feedCards.forEach(card => {
-                    const categories = card.getAttribute('data-category').split(' ');
-                    if (filterVal === 'all' || categories.includes(filterVal)) {
-                        toShow.push(card);
-                    } else {
-                        toHide.push(card);
-                    }
-                });
+                if (typeof gsap === 'undefined' || reduceMotion) {
+                    applyLayout();
+                    return;
+                }
 
-                if (typeof gsap !== 'undefined') {
-                    // 1. Find all currently visible cards
-                    const visibleCards = Array.from(feedCards).filter(c => window.getComputedStyle(c).display !== 'none');
+                const leaving = cards.filter(c => isShown(c) && !matches(c));
+                const staying = cards.filter(c => isShown(c) && matches(c));
+                const entering = cards.filter(c => !isShown(c) && matches(c));
 
-                    if (visibleCards.length > 0) {
-                        // Fade out current grid view to avoid layout jump during transition
-                        gsap.to(visibleCards, {
-                            opacity: 0,
-                            scale: 0.92,
-                            y: 15,
-                            duration: 0.22,
-                            ease: "power2.out",
-                            onComplete: () => {
-                                // 2. Update layout: display state shifts cleanly while invisible
-                                toHide.forEach(c => c.style.display = 'none');
-                                toShow.forEach(c => {
-                                    c.style.display = 'flex';
-                                    c.style.opacity = '0';
-                                });
+                filterBusy = true;
+                gsap.killTweensOf(cards);
+                cards.forEach(c => c.classList.add('is-animating'));
+                const first = new Map(staying.map(c => [c, c.getBoundingClientRect()]));
 
-                                // 3. Fade in new selection in their final computed positions
-                                if (toShow.length > 0) {
-                                    gsap.fromTo(toShow,
-                                        { opacity: 0, scale: 0.92, y: 15 },
-                                        {
-                                            opacity: 1,
-                                            scale: 1,
-                                            y: 0,
-                                            duration: 0.45,
-                                            ease: "power3.out",
-                                            stagger: 0.03,
-                                            clearProps: "transform,opacity"
-                                        }
-                                    );
-                                }
-                            }
-                        });
-                    } else {
-                        // Fallback if grid was empty
-                        toHide.forEach(c => c.style.display = 'none');
-                        toShow.forEach(c => {
-                            c.style.display = 'flex';
-                            c.style.opacity = '0';
-                        });
-                        if (toShow.length > 0) {
-                            gsap.fromTo(toShow,
-                                { opacity: 0, scale: 0.92, y: 15 },
-                                {
-                                    opacity: 1,
-                                    scale: 1,
-                                    y: 0,
-                                    duration: 0.45,
-                                    ease: "power3.out",
-                                    stagger: 0.03,
-                                    clearProps: "transform,opacity"
-                                }
-                            );
+                const relayout = () => {
+                    applyLayout();
+                    gsap.set(leaving, { clearProps: 'opacity,transform' });
+
+                    staying.forEach(card => {
+                        const a = first.get(card);
+                        const b = card.getBoundingClientRect();
+                        const dx = a.left - b.left;
+                        const dy = a.top - b.top;
+                        if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+                            gsap.fromTo(card, { x: dx, y: dy }, { x: 0, y: 0, duration: 0.7, ease: 'power3.inOut', clearProps: 'transform' });
                         }
+                    });
+
+                    if (entering.length) {
+                        gsap.fromTo(entering,
+                            { opacity: 0, scale: 0.9, y: 24 },
+                            { opacity: 1, scale: 1, y: 0, duration: 0.55, ease: 'power3.out', stagger: 0.05, delay: 0.2, clearProps: 'opacity,transform' });
                     }
+
+                    gsap.delayedCall(0.9, () => {
+                        cards.forEach(c => c.classList.remove('is-animating'));
+                        filterBusy = false;
+                    });
+                };
+
+                if (leaving.length) {
+                    gsap.to(leaving, { opacity: 0, scale: 0.88, duration: 0.22, ease: 'power2.in', stagger: 0.02, onComplete: relayout });
                 } else {
-                    // Instant browser fallback
-                    toHide.forEach(c => c.style.display = 'none');
-                    toShow.forEach(c => c.style.display = 'flex');
+                    relayout();
                 }
             });
         });
@@ -752,11 +776,14 @@ document.addEventListener('DOMContentLoaded', () => {
         function openProject(projectKey, opts) {
             const data = projectData[projectKey];
             if (!data) return;
+            opts = opts || {};
+            const wasOpen = document.body.classList.contains('project-open');
 
-            // Reflect the open project in the URL so it can be shared and the back button closes it
-            if (!(opts && opts.fromHistory) && projectFromHash() !== projectKey) {
-                history.pushState({ project: projectKey }, '', '#' + encodeURIComponent(projectKey));
-                openedViaPush = true;
+            // Reflect the open project in the URL so it can be shared and the back button closes it.
+            // state.depth = how many #project entries this session has stacked (used to close in one step).
+            if (!opts.fromHistory && projectFromHash() !== projectKey) {
+                pushDepth += 1;
+                history.pushState({ project: projectKey, depth: pushDepth }, '', '#' + encodeURIComponent(projectKey));
             }
 
             // Update indicator badge
@@ -857,9 +884,9 @@ document.addEventListener('DOMContentLoaded', () => {
             </section>
 
             <!-- Thumbnail directly below description with border-bottom divider -->
-            <section class="proj-section media-section" style="padding-top: 0; padding-bottom: 3.5rem; border-bottom: 1px solid rgba(17, 17, 17, 0.12);">
+            <section class="proj-section media-section hero-section" style="padding-top: 0; padding-bottom: 3.5rem; border-bottom: 1px solid rgba(17, 17, 17, 0.12);">
                 <div style="max-width: 1000px; margin: 0 auto; width: 100%;">
-                    <div class="media-item-card" style="width: 100%;">
+                    <div class="media-item-card hero-media" style="width: 100%;">
                         ${thumbnailHtml}
                     </div>
                 </div>
@@ -873,9 +900,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
             </section>
             ` : ''}
+
+            ${nextProjectHtml(projectKey)}
             `;
 
             scrollContainer.innerHTML = html;
+            currentProjectKey = projectKey;
+            setupProjectExtras(projectKey);
+            if (window.__cursorReset) window.__cursorReset();
 
             // Play the overlay opening animation
             const overlay = document.getElementById('projectOverlay');
@@ -888,44 +920,206 @@ document.addEventListener('DOMContentLoaded', () => {
             const closeBtnEl = document.getElementById('closeProjectBtn');
             if (closeBtnEl) setTimeout(() => closeBtnEl.focus({ preventScroll: true }), 50);
 
-            if (typeof gsap !== 'undefined') {
-                gsap.killTweensOf(overlay);
-                gsap.set(overlay, { display: 'block', opacity: 0 });
-
-                const tl = gsap.timeline();
-                tl.to(overlay, {
-                    opacity: 1,
-                    scale: 1,
-                    y: 0,
-                    duration: 0.8,
-                    ease: "power4.out",
-                    onStart: () => {
-                        overlay.style.pointerEvents = 'auto';
-                    }
-                })
-                    .from(overlay.querySelectorAll('.proj-title'), {
-                        opacity: 0,
-                        y: 40,
-                        duration: 0.6,
-                        ease: "power3.out"
-                    }, "-=0.45")
-                    .from(overlay.querySelectorAll('.overview-section, .media-section'), {
-                        opacity: 0,
-                        y: 30,
-                        duration: 0.5,
-                        stagger: 0.1,
-                        ease: "power3.out"
-                    }, "-=0.3");
-            } else {
+            if (typeof gsap === 'undefined' || reduceMotion) {
                 overlay.style.display = 'block';
                 overlay.style.opacity = '1';
+                overlay.style.transform = 'none';
                 overlay.style.pointerEvents = 'auto';
+                return;
+            }
+
+            // Already open (NEXT PROJECT / back-forward between projects): just swap the content
+            if (wasOpen) {
+                gsap.fromTo(scrollContainer, { opacity: 0, y: 60 }, { opacity: 1, y: 0, duration: 0.7, ease: 'power3.out', clearProps: 'opacity,transform' });
+                return;
+            }
+
+            gsap.killTweensOf(overlay);
+            const sourceImg = opts.sourceCard ? opts.sourceCard.querySelector('.feed-card-img') : null;
+            const heroBox = scrollContainer.querySelector('.hero-media');
+
+            if (sourceImg && heroBox && isInViewport(sourceImg)) {
+                // Shared-element transition: the card thumbnail grows into the hero media
+                gsap.set(overlay, { display: 'block', opacity: 0, scale: 1, y: 0, pointerEvents: 'auto' });
+                heroBox.style.visibility = 'hidden';
+                const clone = makeMorphClone(sourceImg.currentSrc || sourceImg.src, sourceImg.getBoundingClientRect(), 6);
+
+                const tl = gsap.timeline();
+                tl.to(overlay, { opacity: 1, duration: 0.45, ease: 'power2.out' }, 0.1)
+                    .from(overlay.querySelectorAll('.overview-section > div > *'), { opacity: 0, y: 30, duration: 0.6, stagger: 0.06, ease: 'power3.out' }, 0.25)
+                    .from(overlay.querySelectorAll('.media-section:not(.hero-section), .next-project'), { opacity: 0, y: 40, duration: 0.6, ease: 'power3.out' }, 0.5);
+
+                waitForMedia(heroBox.firstElementChild, 450).then(() => {
+                    const to = heroBox.getBoundingClientRect();
+                    const from = clone.getBoundingClientRect();
+                    const height = to.height > 20 ? to.height : to.width * (from.height / from.width);
+                    gsap.to(clone, {
+                        left: to.left, top: to.top, width: to.width, height: height, borderRadius: 0,
+                        duration: 0.8, ease: 'power3.inOut',
+                        onComplete: () => {
+                            heroBox.style.visibility = '';
+                            gsap.to(clone, { opacity: 0, duration: 0.3, ease: 'power1.out', onComplete: () => clone.remove() });
+                        }
+                    });
+                });
+                return;
+            }
+
+            // Fallback (opened from URL / no visible card): rise-in
+            gsap.set(overlay, { display: 'block', opacity: 0 });
+            const tl = gsap.timeline();
+            tl.to(overlay, {
+                opacity: 1, scale: 1, y: 0, duration: 0.8, ease: "power4.out",
+                onStart: () => { overlay.style.pointerEvents = 'auto'; }
+            })
+                .from(overlay.querySelectorAll('.proj-title'), { opacity: 0, y: 40, duration: 0.6, ease: "power3.out" }, "-=0.45")
+                .from(overlay.querySelectorAll('.overview-section, .media-section'), { opacity: 0, y: 30, duration: 0.5, stagger: 0.1, ease: "power3.out" }, "-=0.3");
+        }
+
+        // ---- Overlay helpers ------------------------------------------------------
+        let pushDepth = 0;            // #project history entries this session has stacked
+        let currentProjectKey = null;
+
+        function isInViewport(el) {
+            if (!el || !el.offsetParent && getComputedStyle(el).position !== 'fixed') return false;
+            const r = el.getBoundingClientRect();
+            return r.width > 0 && r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
+        }
+
+        function makeMorphClone(src, rect, radius) {
+            const clone = document.createElement('img');
+            clone.src = src;
+            clone.alt = '';
+            clone.className = 'morph-clone';
+            Object.assign(clone.style, {
+                left: rect.left + 'px', top: rect.top + 'px',
+                width: rect.width + 'px', height: rect.height + 'px',
+                borderRadius: radius + 'px'
+            });
+            document.body.appendChild(clone);
+            return clone;
+        }
+
+        // Resolve when an <img>/<video> knows its size (or after a timeout)
+        function waitForMedia(el, timeout) {
+            return new Promise(resolve => {
+                if (!el) return resolve();
+                const ready = el.tagName === 'IMG' ? (el.complete && el.naturalWidth > 0) : (el.tagName === 'VIDEO' ? el.readyState >= 1 : true);
+                if (ready) return resolve();
+                const done = () => { clearTimeout(timer); resolve(); };
+                const timer = setTimeout(done, timeout);
+                el.addEventListener(el.tagName === 'VIDEO' ? 'loadedmetadata' : 'load', done, { once: true });
+                el.addEventListener('error', done, { once: true });
+            });
+        }
+
+        // "NEXT PROJECT" footer (wraps around to the first project)
+        function nextProjectKey(key) {
+            const idx = sortedProjects.findIndex(p => p.id === key);
+            return sortedProjects[(idx + 1) % sortedProjects.length].id;
+        }
+
+        function nextProjectHtml(key) {
+            if (sortedProjects.length < 2) return '';
+            const next = projectData[nextProjectKey(key)];
+            return `
+            <section class="next-project" data-next="${escapeHtml(next.id)}" data-cursor="NEXT" role="button" tabindex="0" aria-label="Next project: ${escapeHtml(next.cardTitle || next.title)}">
+                <span class="next-label">NEXT PROJECT</span>
+                <div class="next-row">
+                    <h2 class="next-title">${escapeHtml(next.cardTitle || next.title)}</h2>
+                    <div class="next-thumb"><img src="${escapeHtml(next.thumbSmall || next.thumb)}" alt="" loading="lazy" decoding="async"></div>
+                </div>
+                <div class="next-pull" aria-hidden="true"><span class="next-pull-bar"></span></div>
+                <span class="next-hint next-hint-wheel">계속 스크롤하면 다음 작업으로 넘어가요</span>
+                <span class="next-hint next-hint-tap">탭해서 다음 작업 보기</span>
+            </section>`;
+        }
+
+        // Page counter + progress bar in the overlay header
+        const overlayHeader = document.querySelector('#projectOverlay .overlay-header');
+        const progressBar = document.createElement('div');
+        progressBar.className = 'proj-progress';
+        progressBar.innerHTML = '<span class="proj-progress-fill"></span>';
+        const counterEl = document.createElement('span');
+        counterEl.className = 'proj-counter';
+        counterEl.setAttribute('aria-hidden', 'true');
+        if (overlayHeader) {
+            overlayHeader.appendChild(progressBar);
+            const indicator = document.getElementById('projectIndicator');
+            if (indicator) indicator.insertAdjacentElement('afterend', counterEl);
+        }
+        const progressFill = progressBar.querySelector('.proj-progress-fill');
+        const projectScroller = document.getElementById('projectScrollContainer');
+        let progressTicking = false;
+
+        function updateProjectProgress() {
+            progressTicking = false;
+            if (!projectScroller) return;
+            const max = projectScroller.scrollHeight - projectScroller.clientHeight;
+            const ratio = max > 0 ? projectScroller.scrollTop / max : 0;
+            progressFill.style.transform = `scaleX(${Math.min(1, Math.max(0, ratio))})`;
+
+            const items = projectScroller.querySelectorAll('.media-item-card');
+            if (items.length > 1) {
+                const line = window.innerHeight * 0.6;
+                let current = 1;
+                items.forEach((el, i) => { if (el.getBoundingClientRect().top < line) current = i + 1; });
+                const pad = (n) => String(n).padStart(2, '0');
+                counterEl.textContent = `${pad(current)} / ${pad(items.length)}`;
+            } else {
+                counterEl.textContent = '';
             }
         }
 
-        // Close project overlay
-        let openedViaPush = false; // true when this session added the #project history entry
+        if (projectScroller) {
+            projectScroller.addEventListener('scroll', () => {
+                if (!progressTicking) { progressTicking = true; requestAnimationFrame(updateProjectProgress); }
+            }, { passive: true });
+        }
 
+        // Wheel past the bottom fills the bar, then moves on to the next project
+        let pullAmount = 0;
+        let pullResetTimer = null;
+        const PULL_THRESHOLD = 700;
+
+        function goToNextProject() {
+            if (!currentProjectKey) return;
+            pullAmount = 0;
+            openProject(nextProjectKey(currentProjectKey));
+        }
+
+        function setupProjectExtras() {
+            pullAmount = 0;
+            updateProjectProgress();
+            const next = projectScroller && projectScroller.querySelector('.next-project');
+            if (!next) return;
+            next.addEventListener('click', goToNextProject);
+            next.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goToNextProject(); }
+            });
+        }
+
+        if (projectScroller) {
+            projectScroller.addEventListener('wheel', (e) => {
+                const bar = projectScroller.querySelector('.next-pull-bar');
+                if (!bar) return;
+                const atBottom = projectScroller.scrollTop + projectScroller.clientHeight >= projectScroller.scrollHeight - 2;
+                if (!atBottom || e.deltaY <= 0) {
+                    if (pullAmount) { pullAmount = 0; bar.style.transform = 'scaleX(0)'; }
+                    return;
+                }
+                pullAmount += Math.min(e.deltaY, 80);
+                bar.style.transform = `scaleX(${Math.min(1, pullAmount / PULL_THRESHOLD)})`;
+                clearTimeout(pullResetTimer);
+                if (pullAmount >= PULL_THRESHOLD) {
+                    goToNextProject();
+                    return;
+                }
+                pullResetTimer = setTimeout(() => { pullAmount = 0; bar.style.transform = 'scaleX(0)'; }, 900);
+            }, { passive: true });
+        }
+
+        // Close project overlay
         function closeProject() {
             const overlay = document.getElementById('projectOverlay');
             if (!overlay || !document.body.classList.contains('project-open')) return;
@@ -933,35 +1127,51 @@ document.addEventListener('DOMContentLoaded', () => {
             document.body.classList.remove('project-open');
             if (lenis) lenis.start();
 
-            // Return keyboard focus to the card that opened the project
-            if (lastFocusedCard && document.contains(lastFocusedCard)) lastFocusedCard.focus({ preventScroll: true });
+            const closingKey = currentProjectKey;
+            currentProjectKey = null;
 
             // Stop any running media (prevents audio playing in the background!)
-            const videos = overlay.querySelectorAll('video');
-            videos.forEach(v => v.pause());
+            overlay.querySelectorAll('video').forEach(v => v.pause());
 
-            if (typeof gsap !== 'undefined') {
-                gsap.killTweensOf(overlay);
-                gsap.to(overlay, {
-                    opacity: 0,
-                    duration: 0.45,
-                    ease: "power2.out",
-                    onComplete: () => {
-                        overlay.style.display = 'none';
-                        overlay.style.pointerEvents = 'none';
-                    }
-                });
-            } else {
+            const card = closingKey ? document.querySelector(`.feed-card[data-project="${closingKey}"]`) : null;
+
+            // Return keyboard focus to the card that opened the project
+            const focusTarget = card || lastFocusedCard;
+            if (focusTarget && document.contains(focusTarget)) focusTarget.focus({ preventScroll: true });
+
+            const hide = () => {
                 overlay.style.display = 'none';
                 overlay.style.pointerEvents = 'none';
+            };
+
+            if (typeof gsap === 'undefined' || reduceMotion) { hide(); return; }
+            gsap.killTweensOf(overlay);
+
+            // Reverse morph: hero shrinks back into its card if both are on screen
+            const cardImg = card ? card.querySelector('.feed-card-img') : null;
+            const heroBox = overlay.querySelector('.hero-media');
+            if (cardImg && heroBox && cardImg.closest('.workspace-container.active') && isInViewport(cardImg) && isInViewport(heroBox)) {
+                const clone = makeMorphClone(cardImg.currentSrc || cardImg.src, heroBox.getBoundingClientRect(), 0);
+                const to = cardImg.getBoundingClientRect();
+                heroBox.style.visibility = 'hidden';
+                gsap.to(overlay, { opacity: 0, duration: 0.4, ease: 'power2.out', onComplete: hide });
+                gsap.to(clone, {
+                    left: to.left, top: to.top, width: to.width, height: to.height, borderRadius: 6,
+                    duration: 0.7, ease: 'power3.inOut',
+                    onComplete: () => gsap.to(clone, { opacity: 0, duration: 0.2, onComplete: () => clone.remove() })
+                });
+                return;
             }
+
+            gsap.to(overlay, { opacity: 0, duration: 0.45, ease: "power2.out", onComplete: hide });
         }
 
-        // Close button / Esc: step back in history if we added the entry, otherwise just clear the hash
+        // Close button / Esc: unwind every #project entry we pushed, otherwise just clear the hash
         function requestCloseProject() {
-            if (openedViaPush) {
-                openedViaPush = false;
-                history.back(); // popstate → closeProject()
+            if (pushDepth > 0) {
+                const steps = pushDepth;
+                pushDepth = 0;
+                history.go(-steps); // popstate → closeProject()
             } else {
                 history.replaceState(null, '', location.pathname + location.search);
                 closeProject();
@@ -982,18 +1192,268 @@ document.addEventListener('DOMContentLoaded', () => {
         // Per-project URLs: index.html#<project-id>
         const projectFromHash = () => decodeURIComponent(location.hash.replace(/^#/, ''));
 
-        window.addEventListener('popstate', () => {
+        window.addEventListener('popstate', (e) => {
             const key = projectFromHash();
+            pushDepth = (e.state && e.state.depth) || 0;
             if (projectData[key]) {
                 openProject(key, { fromHistory: true });
             } else {
-                openedViaPush = false;
                 closeProject();
             }
         });
 
         if (projectData[projectFromHash()]) {
             openProject(projectFromHash(), { fromHistory: true });
+        }
+
+        // ==========================================================================
+        // 6b. Interaction layer: custom cursor, magnetic buttons, card previews, cover field
+        // ==========================================================================
+        const hasGsap = typeof gsap !== 'undefined';
+        const finePointer = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+        const motionOK = hasGsap && !reduceMotion;
+
+        // ---- Custom cursor (desktop): a labelled disc over cards, letters, NEXT ----
+        if (motionOK && finePointer) {
+            document.documentElement.classList.add('has-cursor');
+            document.querySelectorAll('.grid-layout .letter-item').forEach(el => el.setAttribute('data-cursor', 'DRAG'));
+
+            const cursor = document.createElement('div');
+            cursor.className = 'cursor';
+            cursor.setAttribute('aria-hidden', 'true');
+            cursor.innerHTML = '<span class="cursor-label"></span>';
+            document.body.appendChild(cursor);
+            const cursorLabel = cursor.querySelector('.cursor-label');
+            gsap.set(cursor, { xPercent: -50, yPercent: -50, scale: 0 });
+            const xTo = gsap.quickTo(cursor, 'x', { duration: 0.35, ease: 'power3' });
+            const yTo = gsap.quickTo(cursor, 'y', { duration: 0.35, ease: 'power3' });
+            let currentLabel = '';
+            let placed = false;
+
+            const setLabel = (label) => {
+                if (label === currentLabel) return;
+                currentLabel = label;
+                if (label) cursorLabel.textContent = label;
+                gsap.to(cursor, { scale: label ? 1 : 0, duration: label ? 0.35 : 0.25, ease: label ? 'back.out(1.7)' : 'power2.in', overwrite: 'auto' });
+            };
+            window.__cursorReset = () => setLabel('');
+
+            window.addEventListener('mousemove', (e) => {
+                if (!placed) { gsap.set(cursor, { x: e.clientX, y: e.clientY }); placed = true; }
+                xTo(e.clientX);
+                yTo(e.clientY);
+            }, { passive: true });
+
+            document.addEventListener('mouseover', (e) => {
+                const t = e.target.closest('[data-cursor]');
+                setLabel(t ? t.getAttribute('data-cursor') : '');
+            });
+            document.addEventListener('mouseleave', () => setLabel(''));
+            window.addEventListener('blur', () => setLabel(''));
+
+            // Magnetic buttons: drift toward the pointer, spring back on leave
+            document.querySelectorAll('.filter-btn, .nav-toggle-btn, .nav-portfolio-link, .nav-logo, .close-project-btn').forEach(btn => {
+                btn.addEventListener('mousemove', (e) => {
+                    const r = btn.getBoundingClientRect();
+                    gsap.to(btn, {
+                        x: (e.clientX - (r.left + r.width / 2)) * 0.3,
+                        y: (e.clientY - (r.top + r.height / 2)) * 0.4,
+                        duration: 0.3, ease: 'power2.out', overwrite: 'auto'
+                    });
+                });
+                btn.addEventListener('mouseleave', () => {
+                    gsap.to(btn, { x: 0, y: 0, duration: 0.7, ease: 'elastic.out(1, 0.45)', overwrite: 'auto' });
+                });
+            });
+        }
+
+        // ---- Card hover previews -------------------------------------------------
+        // Book/print work: scrub through pages by moving across the card.
+        // Motion work: a muted loop of the project video plays on hover.
+        if (motionOK) {
+            feedCards.forEach(card => {
+                const p = projectData[card.getAttribute('data-project')];
+                const wrap = card.querySelector('.feed-card-image-wrap');
+                if (!p || !wrap) return;
+                const frames = Array.isArray(p.preview) ? p.preview : [];
+                const video = (p.media || []).find(m => m.type === 'video');
+
+                if (frames.length && finePointer) {
+                    const all = [p.thumbSmall || p.thumb].concat(frames);
+                    const layer = document.createElement('div');
+                    layer.className = 'card-frames';
+                    const ticks = document.createElement('div');
+                    ticks.className = 'card-frame-ticks';
+                    ticks.innerHTML = all.map(() => '<span></span>').join('');
+                    wrap.appendChild(layer);
+                    wrap.appendChild(ticks);
+                    let built = false;
+                    let shown = 0;
+
+                    const build = () => {
+                        if (built) return;
+                        built = true;
+                        layer.innerHTML = frames.map(src => `<img src="${escapeHtml(src)}" alt="" decoding="async">`).join('');
+                    };
+                    const show = (i) => {
+                        if (i === shown) return;
+                        shown = i;
+                        layer.querySelectorAll('img').forEach((img, k) => img.classList.toggle('is-on', k === i - 1));
+                        ticks.querySelectorAll('span').forEach((s, k) => s.classList.toggle('is-on', k === i));
+                    };
+
+                    card.addEventListener('mouseenter', () => { build(); card.classList.add('is-scrubbing'); ticks.children[0].classList.add('is-on'); });
+                    card.addEventListener('mousemove', (e) => {
+                        const r = wrap.getBoundingClientRect();
+                        const ratio = Math.min(0.999, Math.max(0, (e.clientX - r.left) / r.width));
+                        show(Math.floor(ratio * all.length));
+                    });
+                    card.addEventListener('mouseleave', () => {
+                        card.classList.remove('is-scrubbing');
+                        show(0);
+                        ticks.children[0].classList.remove('is-on');
+                    });
+                } else if (video && finePointer) {
+                    let vid = null;
+                    let hoverTimer = null;
+                    card.addEventListener('mouseenter', () => {
+                        hoverTimer = setTimeout(() => {
+                            if (!vid) {
+                                vid = document.createElement('video');
+                                vid.className = 'card-video';
+                                vid.src = video.src;
+                                vid.muted = true;
+                                vid.loop = true;
+                                vid.playsInline = true;
+                                vid.preload = 'auto';
+                                vid.setAttribute('aria-hidden', 'true');
+                                vid.addEventListener('playing', () => vid.classList.add('is-on'));
+                                wrap.appendChild(vid);
+                            }
+                            const playing = vid.play();
+                            if (playing && playing.catch) playing.catch(() => { });
+                            card.classList.add('is-playing');
+                        }, 180);
+                    });
+                    card.addEventListener('mouseleave', () => {
+                        clearTimeout(hoverTimer);
+                        card.classList.remove('is-playing');
+                        if (vid) { vid.pause(); vid.classList.remove('is-on'); }
+                    });
+                }
+
+                // Touch screens: book projects slowly flip through pages while the card is in view
+                if (frames.length && !finePointer && 'IntersectionObserver' in window) {
+                    const all = [p.thumbSmall || p.thumb].concat(frames);
+                    const layer = document.createElement('div');
+                    layer.className = 'card-frames';
+                    wrap.appendChild(layer);
+                    let timer = null;
+                    let i = 0;
+                    const io = new IntersectionObserver((entries) => {
+                        entries.forEach(entry => {
+                            if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
+                                if (!layer.children.length) layer.innerHTML = frames.map(src => `<img src="${escapeHtml(src)}" alt="" decoding="async">`).join('');
+                                if (!timer) timer = setInterval(() => {
+                                    i = (i + 1) % all.length;
+                                    Array.from(layer.children).forEach((img, k) => img.classList.toggle('is-on', k === i - 1));
+                                }, 1400);
+                            } else if (timer) {
+                                clearInterval(timer);
+                                timer = null;
+                            }
+                        });
+                    }, { threshold: [0, 0.6] });
+                    io.observe(card);
+                }
+            });
+        }
+
+        // ---- Cover: letters lean away from the cursor / sway with device tilt ----
+        // Uses the CSS `translate`/`rotate` properties (via --fx/--fy/--fr) so it never fights with
+        // the GSAP transforms used by drag, drop-bounce, magnet and the scatter transition.
+        if (motionOK) {
+            const coverItems = Array.from(document.querySelectorAll('.grid-layout .letter-item')).map(el => ({
+                el, depth: 0.6 + Math.random() * 0.8, cx: 0, cy: 0, cr: 0, tx: 0, ty: 0, tr: 0
+            }));
+            // When a letter is grabbed, drop its field offset first so the drag code measures its true spot
+            coverItems.forEach(it => {
+                const zero = () => {
+                    it.cx = it.cy = it.cr = it.tx = it.ty = it.tr = 0;
+                    it.el.style.setProperty('--fx', '0px');
+                    it.el.style.setProperty('--fy', '0px');
+                    it.el.style.setProperty('--fr', '0deg');
+                };
+                it.el.addEventListener('mousedown', zero, true);
+                it.el.addEventListener('touchstart', zero, { capture: true, passive: true });
+            });
+            const coverActive = () => coverFieldEnabled && coverView && coverView.classList.contains('active') && !document.body.classList.contains('project-open');
+
+            const fieldLoop = () => {
+                const active = coverActive();
+                coverItems.forEach(it => {
+                    if (it.el.classList.contains('is-dragging')) return; // freeze while held
+                    const tx = active ? it.tx : 0, ty = active ? it.ty : 0, tr = active ? it.tr : 0;
+                    const nx = it.cx + (tx - it.cx) * 0.1;
+                    const ny = it.cy + (ty - it.cy) * 0.1;
+                    const nr = it.cr + (tr - it.cr) * 0.1;
+                    if (Math.abs(nx - it.cx) + Math.abs(ny - it.cy) + Math.abs(nr - it.cr) < 0.01) return;
+                    it.cx = nx; it.cy = ny; it.cr = nr;
+                    it.el.style.setProperty('--fx', nx.toFixed(2) + 'px');
+                    it.el.style.setProperty('--fy', ny.toFixed(2) + 'px');
+                    it.el.style.setProperty('--fr', nr.toFixed(2) + 'deg');
+                });
+                requestAnimationFrame(fieldLoop);
+            };
+            requestAnimationFrame(fieldLoop);
+
+            if (finePointer) {
+                const RADIUS = 240;
+                let fieldTick = false;
+                let mx = -9999, my = -9999;
+                const applyField = () => {
+                    fieldTick = false;
+                    coverItems.forEach(it => {
+                        if (it.el.classList.contains('is-hovered')) { it.tx = it.ty = it.tr = 0; return; }
+                        const r = it.el.getBoundingClientRect();
+                        const dx = (r.left + r.width / 2) - mx;
+                        const dy = (r.top + r.height / 2) - my;
+                        const d = Math.hypot(dx, dy) || 1;
+                        const f = Math.max(0, 1 - d / RADIUS);
+                        const push = f * f * 26;
+                        it.tx = dx / d * push;
+                        it.ty = dy / d * push;
+                        it.tr = (dx > 0 ? 1 : -1) * f * 9;
+                    });
+                };
+                window.addEventListener('mousemove', (e) => {
+                    mx = e.clientX; my = e.clientY;
+                    if (!fieldTick) { fieldTick = true; requestAnimationFrame(applyField); }
+                }, { passive: true });
+            } else if ('DeviceOrientationEvent' in window) {
+                const onTilt = (e) => {
+                    if (e.gamma == null) return;
+                    const gx = Math.max(-30, Math.min(30, e.gamma)) / 30;
+                    const gy = Math.max(-30, Math.min(30, (e.beta || 0) - 45)) / 30;
+                    coverItems.forEach(it => {
+                        it.tx = gx * 16 * it.depth;
+                        it.ty = gy * 12 * it.depth;
+                        it.tr = gx * 6 * it.depth;
+                    });
+                };
+                const DOE = window.DeviceOrientationEvent;
+                if (typeof DOE.requestPermission === 'function') {
+                    // iOS asks for motion access; ask on the first touch of a cover letter
+                    const ask = () => {
+                        DOE.requestPermission().then(state => {
+                            if (state === 'granted') window.addEventListener('deviceorientation', onTilt);
+                        }).catch(() => { });
+                    };
+                    document.querySelectorAll('.grid-layout .letter-item').forEach(el => el.addEventListener('touchend', ask, { once: true }));
+                } else {
+                    window.addEventListener('deviceorientation', onTilt);
+                }
+            }
         }
 
         // ==========================================================================

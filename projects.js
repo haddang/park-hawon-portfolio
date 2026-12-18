@@ -13,6 +13,8 @@
  *   category     필터: branding, ui-ux, motion, editorial (여러 개 가능)
  *   thumb        카드 썸네일 이미지 경로 / thumbAlt 대체 텍스트
  *   thumbSmall   카드에 실제로 쓰는 작은 썸네일(가로 900px, work/thumbs/). 없으면 thumb 사용
+ *   preview      카드에 마우스를 올리고 좌우로 움직이면 넘겨 보이는 미리보기 이미지들 (선택)
+ *                영상(video)이 있는 작업은 자동으로 영상이 미리보기로 재생됩니다
  *   indicator    상세 페이지 상단 라벨
  *   period       'YYYY.MM - YYYY.MM' 또는 'YYYY.MM'
  *   tools        Ai, Ps, Id, Ae, Pr, Figma, Vs
@@ -34,6 +36,7 @@ window.PROJECTS =
     ],
     "thumb": "work/bongwoo matjip/bongwoo_storefront.jpg",
     "thumbSmall": "work/thumbs/bongwoo.jpg",
+    "preview": ["work/thumbs/bongwoo_1.jpg"],
     "thumbAlt": "Bongwoo Matjip Rebranding",
     "indicator": "BRANDING",
     "client": "Bongwoo Matjip (Restaurant Rebranding)",
@@ -103,6 +106,7 @@ window.PROJECTS =
     ],
     "thumb": "work/paju soybean/paju_guide_34.jpg",
     "thumbSmall": "work/thumbs/paju-soybean.jpg",
+    "preview": ["work/thumbs/paju-soybean_1.jpg", "work/thumbs/paju-soybean_2.jpg", "work/thumbs/paju-soybean_3.jpg", "work/thumbs/paju-soybean_4.jpg"],
     "thumbAlt": "Paju Jangdan Soybean Branding",
     "indicator": "BRANDING",
     "client": "Brand Design 2 · Regional Brand",
@@ -143,6 +147,7 @@ window.PROJECTS =
     ],
     "thumb": "work/prep/prep_page_01.jpg",
     "thumbSmall": "work/thumbs/prep.jpg",
+    "preview": ["work/thumbs/prep_1.jpg", "work/thumbs/prep_2.jpg", "work/thumbs/prep_3.jpg", "work/thumbs/prep_4.jpg"],
     "thumbAlt": "Prep App Design",
     "indicator": "BRANDING / UI/UX",
     "client": "Interactive Media Design 2",
@@ -216,6 +221,7 @@ window.PROJECTS =
     ],
     "thumb": "work/sixth stars-the lagacy of t1/mockup_01.jpg",
     "thumbSmall": "work/thumbs/sixth-stars.jpg",
+    "preview": ["work/thumbs/sixth-stars_1.jpg", "work/thumbs/sixth-stars_2.jpg", "work/thumbs/sixth-stars_3.jpg", "work/thumbs/sixth-stars_4.jpg"],
     "thumbAlt": "Sixth Star: The Legacy of T1",
     "indicator": "EDITORIAL",
     "client": "EMG Esports Magazine / Personal Project",
@@ -299,6 +305,7 @@ window.PROJECTS =
     ],
     "thumb": "work/chae byeong rok designer achicve/chae_byeong_rok_page_01.jpg",
     "thumbSmall": "work/thumbs/chae-byeong-rok.jpg",
+    "preview": ["work/thumbs/chae-byeong-rok_1.jpg", "work/thumbs/chae-byeong-rok_2.jpg", "work/thumbs/chae-byeong-rok_3.jpg", "work/thumbs/chae-byeong-rok_4.jpg"],
     "thumbAlt": "Chae Byeong Rok Archive",
     "indicator": "EDITORIAL",
     "client": "Korean Graphic Designers Exhibition",
@@ -331,6 +338,7 @@ window.PROJECTS =
     ],
     "thumb": "work/artderector archive-neville brody/1.jpg",
     "thumbSmall": "work/thumbs/neville-brody.jpg",
+    "preview": ["work/thumbs/neville-brody_1.jpg", "work/thumbs/neville-brody_2.jpg", "work/thumbs/neville-brody_3.jpg"],
     "thumbAlt": "Neville Brody Archive",
     "indicator": "EDITORIAL",
     "client": "Art Direction Case Study",
@@ -372,6 +380,7 @@ window.PROJECTS =
     ],
     "thumb": "work/routenote/1.jpg",
     "thumbSmall": "work/thumbs/routenote.jpg",
+    "preview": ["work/thumbs/routenote_1.jpg", "work/thumbs/routenote_2.jpg", "work/thumbs/routenote_3.jpg", "work/thumbs/routenote_4.jpg"],
     "thumbAlt": "RouteNote Design",
     "indicator": "UI/UX",
     "client": "RouteNote Study",
@@ -440,6 +449,7 @@ window.PROJECTS =
     ],
     "thumb": "work/star.1 academy/Mockup.jpg",
     "thumbSmall": "work/thumbs/star-academy.jpg",
+    "preview": ["work/thumbs/star-academy_1.jpg"],
     "thumbAlt": "Star.1 Academy",
     "indicator": "BRANDING",
     "client": "Star.1 Academy",
