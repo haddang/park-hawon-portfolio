@@ -14,3 +14,10 @@ work/navermap/202421728*
 work/bongwoo matjip/202421728*
 work/paju soybean/202421728*
 work/bongwoo matjip/image.png
+
+# Source files not used by the site (kept locally only)
+work/prep/*.pdf
+work/chae byeong rok designer achicve/*.pdf
+work/sixth stars-the lagacy of t1/*.pdf
+*.HEIC
+work/binjari/intro.mp4

@@ -4,12 +4,18 @@ document.addEventListener('DOMContentLoaded', () => {
         gsap.registerPlugin(ScrollTrigger);
     }
 
+    // Respect the OS "reduce motion" setting: no smooth scroll, animations finish instantly
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion && typeof gsap !== 'undefined') {
+        gsap.globalTimeline.timeScale(1000);
+    }
+
     try {
         // ==========================================================================
         // 1. Lenis Smooth Scroll Configuration
         // ==========================================================================
         let lenis;
-        if (typeof Lenis !== 'undefined' && !/Android|iPhone|iPad/i.test(navigator.userAgent)) {
+        if (typeof Lenis !== 'undefined' && !reduceMotion && !/Android|iPhone|iPad/i.test(navigator.userAgent)) {
             lenis = new Lenis({
                 duration: 1.2,
                 easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
@@ -564,9 +570,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const feedGrid = document.querySelector('.feed-grid');
         if (feedGrid) {
             feedGrid.innerHTML = sortedProjects.map(p => `
-                <div class="feed-card" data-project="${escapeHtml(p.id)}" data-category="${escapeHtml((p.category || []).join(' '))}">
+                <div class="feed-card" data-project="${escapeHtml(p.id)}" data-category="${escapeHtml((p.category || []).join(' '))}" tabindex="0" role="button" aria-label="${escapeHtml((p.cardTitle || p.title) + ' — ' + (p.cardSubtitle || p.indicator || ''))}">
                     <div class="feed-card-image-wrap">
-                        <img src="${escapeHtml(p.thumb)}" alt="${escapeHtml(p.thumbAlt || p.cardTitle || p.title)}" class="feed-card-img" loading="lazy">
+                        <img src="${escapeHtml(p.thumbSmall || p.thumb)}" decoding="async" alt="${escapeHtml(p.thumbAlt || p.cardTitle || p.title)}" class="feed-card-img" loading="lazy">
                         <div class="feed-card-overlay">
                             <span class="feed-card-overlay-btn">VIEW CASE</span>
                         </div>
@@ -587,10 +593,29 @@ document.addEventListener('DOMContentLoaded', () => {
         const feedCards = document.querySelectorAll('.feed-card');
         const filterBtns = document.querySelectorAll('.filter-btn');
 
+        let lastFocusedCard = null;
+
+        // Speech bubbles are <div role="button">: let Enter/Space activate them like real buttons
+        document.querySelectorAll('.speech-bubble[role="button"]').forEach(el => {
+            el.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    el.click();
+                }
+            });
+        });
+
         feedCards.forEach(card => {
-            card.addEventListener('click', () => {
-                const projectKey = card.getAttribute('data-project');
-                openProject(projectKey);
+            const open = () => {
+                lastFocusedCard = card;
+                openProject(card.getAttribute('data-project'));
+            };
+            card.addEventListener('click', open);
+            card.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    open();
+                }
             });
         });
 
@@ -742,40 +767,35 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!scrollContainer) return;
             scrollContainer.scrollTop = 0;
 
-            // 1. Get thumbnail (first media item)
-            let thumbnailHtml = '';
-            if (data.media && data.media.length > 0) {
-                const firstAsset = data.media[0];
-                if (firstAsset.type === 'image') {
-                    thumbnailHtml = `<img src="${firstAsset.src}" alt="${data.title} Thumbnail" class="proj-gallery-img" style="width:100%; border: none;" loading="lazy">`;
-                } else if (firstAsset.type === 'video') {
-                    thumbnailHtml = `<video src="${firstAsset.src}" class="proj-gallery-video" style="width:100%;" controls playsinline preload="metadata"></video>`;
-                } else if (firstAsset.type === 'pdf') {
-                    thumbnailHtml = `<iframe src="${firstAsset.src}" class="proj-gallery-pdf" style="width:100%; height:85vh;" title="${data.title}"></iframe>`;
+            // Build one media element (hero = first item: load immediately; others: lazy)
+            const mediaHtml = (asset, isHero) => {
+                const src = escapeHtml(asset.src);
+                const alt = escapeHtml(data.title);
+                if (asset.type === 'image') {
+                    return isHero
+                        ? `<img src="${src}" alt="${alt}" class="proj-gallery-img" style="width:100%; border: none;" decoding="async" fetchpriority="high">`
+                        : `<img src="${src}" alt="${alt}" class="proj-gallery-img" style="width:100%; display:block;" loading="lazy" decoding="async">`;
+                } else if (asset.type === 'video') {
+                    const poster = asset.poster ? ` poster="${escapeHtml(asset.poster)}"` : '';
+                    return `<video src="${src}"${poster} class="proj-gallery-video" style="width:100%;" controls playsinline preload="${isHero ? 'metadata' : 'none'}"></video>`;
+                } else if (asset.type === 'pdf') {
+                    return `<iframe src="${src}" class="proj-gallery-pdf" style="width:100%; height:85vh;" title="${alt}" loading="lazy"></iframe>`;
                 }
-            }
+                return '';
+            };
 
-            // 2. Get remaining media items (starting from index 1)
+            // 1. Hero (first media item)
+            const thumbnailHtml = (data.media && data.media.length > 0) ? mediaHtml(data.media[0], true) : '';
+
+            // 2. Remaining media items
             let mediaItemsHtml = '';
-            if (data.media && data.media.length > 1) {
-                for (let i = 1; i < data.media.length; i++) {
-                    const asset = data.media[i];
-                    let elHtml = '';
-                    if (asset.type === 'image') {
-                        elHtml = `<img src="${asset.src}" alt="${data.title}" class="proj-gallery-img" style="width:100%; display:block;" loading="lazy">`;
-                    } else if (asset.type === 'video') {
-                        elHtml = `<video src="${asset.src}" class="proj-gallery-video" style="width:100%;" controls playsinline preload="metadata"></video>`;
-                    } else if (asset.type === 'pdf') {
-                        elHtml = `<iframe src="${asset.src}" class="proj-gallery-pdf" style="width:100%; height:85vh;" title="${data.title}"></iframe>`;
-                    }
-
-                    mediaItemsHtml += `
+            (data.media || []).slice(1).forEach(asset => {
+                mediaItemsHtml += `
                         <div class="media-item-card" style="width: 100%;">
-                            ${elHtml}
+                            ${mediaHtml(asset, false)}
                         </div>
                     `;
-                }
-            }
+            });
 
             const getToolIconHtml = (tool) => {
                 if (tool === 'Ps') {
@@ -864,6 +884,10 @@ document.addEventListener('DOMContentLoaded', () => {
             document.body.classList.add('project-open');
             if (lenis) lenis.stop();
 
+            // Move keyboard focus into the overlay
+            const closeBtnEl = document.getElementById('closeProjectBtn');
+            if (closeBtnEl) setTimeout(() => closeBtnEl.focus({ preventScroll: true }), 50);
+
             if (typeof gsap !== 'undefined') {
                 gsap.killTweensOf(overlay);
                 gsap.set(overlay, { display: 'block', opacity: 0 });
@@ -908,6 +932,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
             document.body.classList.remove('project-open');
             if (lenis) lenis.start();
+
+            // Return keyboard focus to the card that opened the project
+            if (lastFocusedCard && document.contains(lastFocusedCard)) lastFocusedCard.focus({ preventScroll: true });
 
             // Stop any running media (prevents audio playing in the background!)
             const videos = overlay.querySelectorAll('video');

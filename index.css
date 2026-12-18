@@ -1760,3 +1760,34 @@ body.project-open {
         margin-top: 4.5rem;
     }
 }
+
+/* ==========================================================================
+   10. Accessibility: keyboard focus & reduced motion
+   ========================================================================== */
+.feed-card:focus-visible,
+.speech-bubble:focus-visible,
+.filter-btn:focus-visible,
+.nav-toggle-btn:focus-visible,
+.nav-portfolio-link:focus-visible,
+.nav-logo:focus-visible,
+.close-project-btn:focus-visible,
+.modal-close:focus-visible,
+.resume-nav-btn:focus-visible {
+    outline: 2px solid #111;
+    outline-offset: 3px;
+}
+
+.feed-card:focus-visible .feed-card-overlay {
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

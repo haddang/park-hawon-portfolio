@@ -12,12 +12,13 @@
  *   cardTitle    카드에 보이는 제목 / cardSubtitle 카드 부제
  *   category     필터: branding, ui-ux, motion, editorial (여러 개 가능)
  *   thumb        카드 썸네일 이미지 경로 / thumbAlt 대체 텍스트
+ *   thumbSmall   카드에 실제로 쓰는 작은 썸네일(가로 900px, work/thumbs/). 없으면 thumb 사용
  *   indicator    상세 페이지 상단 라벨
  *   period       'YYYY.MM - YYYY.MM' 또는 'YYYY.MM'
  *   tools        Ai, Ps, Id, Ae, Pr, Figma, Vs
  *   media        상세 페이지 이미지/영상 (첫 번째가 대표 이미지)
  *     { type: 'image', src: '...' }
- *     { type: 'video', src: '...' }
+ *     { type: 'video', src: '...', poster: '...' }  (poster: 재생 전 보여줄 이미지, 선택)
  *     { type: 'sequence', pattern: 'work/x/page_{n}.jpg', from: 1, to: 38, pad: 2 }
  *        → page_01.jpg ~ page_38.jpg 를 순서대로 넣어줍니다.
  */
@@ -32,6 +33,7 @@ window.PROJECTS =
       "branding"
     ],
     "thumb": "work/bongwoo matjip/bongwoo_storefront.jpg",
+    "thumbSmall": "work/thumbs/bongwoo.jpg",
     "thumbAlt": "Bongwoo Matjip Rebranding",
     "indicator": "BRANDING",
     "client": "Bongwoo Matjip (Restaurant Rebranding)",
@@ -63,6 +65,7 @@ window.PROJECTS =
       "motion"
     ],
     "thumb": "work/navermap/navermap_page_01.jpg",
+    "thumbSmall": "work/thumbs/navermap.jpg",
     "thumbAlt": "Naver Map Promotion Film",
     "indicator": "MOTION",
     "client": "Moving Text Design · App Promotion",
@@ -78,7 +81,8 @@ window.PROJECTS =
     "media": [
       {
         "type": "video",
-        "src": "work/navermap/navermap_video.mp4"
+        "src": "work/navermap/navermap_video.mp4",
+        "poster": "work/navermap/navermap_page_01.jpg"
       },
       {
         "type": "sequence",
@@ -98,6 +102,7 @@ window.PROJECTS =
       "branding"
     ],
     "thumb": "work/paju soybean/paju_guide_34.jpg",
+    "thumbSmall": "work/thumbs/paju-soybean.jpg",
     "thumbAlt": "Paju Jangdan Soybean Branding",
     "indicator": "BRANDING",
     "client": "Brand Design 2 · Regional Brand",
@@ -137,6 +142,7 @@ window.PROJECTS =
       "ui-ux"
     ],
     "thumb": "work/prep/prep_page_01.jpg",
+    "thumbSmall": "work/thumbs/prep.jpg",
     "thumbAlt": "Prep App Design",
     "indicator": "BRANDING / UI/UX",
     "client": "Interactive Media Design 2",
@@ -168,6 +174,7 @@ window.PROJECTS =
       "motion"
     ],
     "thumb": "work/gill sans/thumbnail.jpg",
+    "thumbSmall": "work/thumbs/gill-sans.jpg",
     "thumbAlt": "Gill Sans Typeface Video",
     "indicator": "MOTION",
     "client": "Typeface Video Team Project (4 members)",
@@ -183,7 +190,8 @@ window.PROJECTS =
     "media": [
       {
         "type": "video",
-        "src": "work/gill sans/gill_sans_video.mp4"
+        "src": "work/gill sans/gill_sans_video.mp4",
+        "poster": "work/gill sans/thumbnail.jpg"
       },
       {
         "type": "image",
@@ -207,6 +215,7 @@ window.PROJECTS =
       "editorial"
     ],
     "thumb": "work/sixth stars-the lagacy of t1/mockup_01.jpg",
+    "thumbSmall": "work/thumbs/sixth-stars.jpg",
     "thumbAlt": "Sixth Star: The Legacy of T1",
     "indicator": "EDITORIAL",
     "client": "EMG Esports Magazine / Personal Project",
@@ -247,6 +256,7 @@ window.PROJECTS =
       "ui-ux"
     ],
     "thumb": "work/binjari/01.jpg",
+    "thumbSmall": "work/thumbs/binjari.jpg",
     "thumbAlt": "Binjari Branding",
     "indicator": "UI/UX",
     "client": "Semester Final Branding Project",
@@ -288,6 +298,7 @@ window.PROJECTS =
       "editorial"
     ],
     "thumb": "work/chae byeong rok designer achicve/chae_byeong_rok_page_01.jpg",
+    "thumbSmall": "work/thumbs/chae-byeong-rok.jpg",
     "thumbAlt": "Chae Byeong Rok Archive",
     "indicator": "EDITORIAL",
     "client": "Korean Graphic Designers Exhibition",
@@ -319,6 +330,7 @@ window.PROJECTS =
       "editorial"
     ],
     "thumb": "work/artderector archive-neville brody/1.jpg",
+    "thumbSmall": "work/thumbs/neville-brody.jpg",
     "thumbAlt": "Neville Brody Archive",
     "indicator": "EDITORIAL",
     "client": "Art Direction Case Study",
@@ -359,6 +371,7 @@ window.PROJECTS =
       "ui-ux"
     ],
     "thumb": "work/routenote/1.jpg",
+    "thumbSmall": "work/thumbs/routenote.jpg",
     "thumbAlt": "RouteNote Design",
     "indicator": "UI/UX",
     "client": "RouteNote Study",
@@ -398,6 +411,7 @@ window.PROJECTS =
       "branding"
     ],
     "thumb": "work/cafe clover/1.jpg",
+    "thumbSmall": "work/thumbs/cafe-clover.jpg",
     "thumbAlt": "Cafe Clover Brand",
     "indicator": "BRANDING",
     "client": "Client Commission",
@@ -425,6 +439,7 @@ window.PROJECTS =
       "branding"
     ],
     "thumb": "work/star.1 academy/Mockup.jpg",
+    "thumbSmall": "work/thumbs/star-academy.jpg",
     "thumbAlt": "Star.1 Academy",
     "indicator": "BRANDING",
     "client": "Star.1 Academy",
