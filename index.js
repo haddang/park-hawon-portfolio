@@ -618,6 +618,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 heading: 'Redesigning a neighborhood BBQ restaurant with a chef-pig mascot.',
                 overview: '생삼겹살과 흑돼지오겹살을 판매하는 고깃집 봉우맛집의 브랜드 리디자인 프로젝트입니다. 붓글씨 형태의 기존 로고를 셰프 모자를 쓰고 고기를 굽는 돼지 캐릭터와 라운드 레터링을 결합한 친근한 메인 로고로 새롭게 디자인했습니다. 크림(#FDF5EA), 레드(#A72424), 브라운(#562413)의 컬러 팔레트와 체크 패턴을 바탕으로 간판, 메뉴판, 식기, 앞치마, 포장 용기까지 매장 전반에 적용했습니다.',
                 media: [
+                    { type: 'image', src: 'work/bongwoo matjip/bongwoo_storefront.jpg' },
                     { type: 'image', src: 'work/bongwoo matjip/bongwoo_01.jpg' }
                 ]
             },
